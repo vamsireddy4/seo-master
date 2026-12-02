@@ -1,0 +1,15 @@
+{
+  "name": "seo-master",
+  "owner": { "name": "vamsireddy4" },
+  "plugins": [
+    {
+      "name": "seo-master",
+      "source": "./",
+      "description": "Full-spectrum SEO + AEO + GEO website audit with 0-10 scorecard, competitor gap analysis and 30-60-90 roadmap.",
+      "version": "1.0.0",
+      "license": "MIT",
+      "category": "marketing",
+      "keywords": ["seo", "aeo", "geo", "ai-search", "audit"]
+    }
+  ]
+}

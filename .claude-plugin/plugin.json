@@ -1,0 +1,9 @@
+{
+  "name": "seo-master",
+  "description": "Full-spectrum SEO + AEO + GEO website audit with 0-10 scorecard, competitor gap analysis and 30-60-90 roadmap.",
+  "version": "1.0.0",
+  "author": { "name": "vamsireddy4" },
+  "repository": "https://github.com/vamsireddy4/seo-master",
+  "license": "MIT",
+  "skills": ["./skills/seo-master"]
+}
