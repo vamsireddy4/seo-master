@@ -27,12 +27,26 @@ def check(url):
     if where:
         problems.append(f"noindex via {where}")
     p = urlsplit(url)
-    rp = urllib.robotparser.RobotFileParser(f"{p.scheme}://{p.netloc}/robots.txt")
+    # Fetch robots.txt ourselves: RobotFileParser.read() sends Python's default UA, and a WAF 403
+    # on that makes it report "disallow all" for every bot (false positive).
+    # ponytail: stdlib parser is first-match, Google is longest-match; fine for Allow-all/Disallow checks.
+    rp = urllib.robotparser.RobotFileParser()
     try:
-        rp.read()
+        req = urllib.request.Request(f"{p.scheme}://{p.netloc}/robots.txt", headers={"User-Agent": UA})
+        try:
+            with urllib.request.urlopen(req, timeout=20) as r:
+                body = r.read().decode("utf-8", "ignore")
+                got = f"robots.txt HTTP {r.status}, {len(body)} bytes"
+                rp.parse(body.splitlines())
+        except urllib.error.HTTPError as e:
+            if e.code >= 500:
+                raise
+            rp.parse([])  # 4xx robots.txt = no restrictions (RFC 9309)
+            got = f"robots.txt HTTP {e.code}"
         blocked = [b for b in BOTS if not rp.can_fetch(b, url)]
         if blocked:
-            problems.append("robots.txt disallows " + ", ".join(blocked))
+            # show what was received so a WAF/edge glitch can be told apart from a real rule; re-run before reporting
+            problems.append(f"robots.txt disallows {', '.join(blocked)} ({got}; confirm with a second fetch)")
     except Exception as e:
         problems.append(f"robots.txt unreadable ({e})")
     return problems

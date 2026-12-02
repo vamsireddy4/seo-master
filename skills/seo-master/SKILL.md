@@ -91,6 +91,7 @@ Follow `references/report.md`:
 ## Guardrails (non-negotiable)
 
 - **Read or stop.** Never grade a page, SERP or AI answer you didn't fetch or receive. If a fetch fails or returns a JS shell or bot challenge, say so and ask for a paste.
+- **Confirm every blocker twice.** Before reporting a critical blocker (noindex, robots.txt block, WAF 403), re-check it with a second independent fetch (e.g. `curl -A "Googlebot"`). CDNs sometimes serve bot-challenge or edge-error bodies; one fetch is not proof.
 - **Never invent data**: no made-up traffic, volumes, rankings, backlink counts, DR, CWV numbers, AI citation rates, reviews or quotes. Label every number **Verified / Estimated / Not measured**, and score unmeasured checks `na`, never fail.
 - **Right bot for the claim.** ChatGPT search = `OAI-SearchBot` (not GPTBot). AI Overviews = `Googlebot` (not Google-Extended). Claude search = `Claude-SearchBot` (not ClaudeBot). Blocking training bots is the owner's choice, never flagged as an error.
 - **Current facts only.** INP not FID. HowTo and FAQ rich results are gone for normal sites: never promise them. llms.txt is optional and never scored. There is no "AI schema". Title/meta lengths are truncation hints, not rules. Verify anything date-sensitive against Google Search Central before stating it as current.
