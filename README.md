@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/banner.png" alt="SEO Master: one Agent Skill that audits a website for SEO, AEO and GEO. Example scorecard: 8.9 out of 10." width="100%">
+  <img src="assets/banner.png" alt="SEO Master: one Agent Skill that audits a website for SEO, AEO and GEO. Example scripts-only scorecard: 8.9 out of 10." width="100%">
 </p>
 
 <p align="center">
@@ -31,13 +31,28 @@ Audit https://example.com for SEO, AEO and GEO. Competitors: a.com, b.com
 
 ## Demo
 
+### In Claude Code: `/seo-master https://tooldirectoryai.com/`
+
 <p align="center">
-  <img src="assets/demo.gif" alt="Terminal demo: installing seo-master, then auditing tooldirectoryai.com. AI bots are allowed, the page is indexable, 5 of 114 sections are answer-first, and the composite score is 8.9." width="100%">
+  <img src="assets/agent-demo.gif" alt="Screen recording of Claude Code running /seo-master on tooldirectoryai.com: it re-runs the crawl and blocker checks, confirms every blocker with a second fetch, finds no critical blockers, keeps the score at 7.4/10 and lists three quick wins." width="100%">
 </p>
 
-A real run on [tooldirectoryai.com](https://tooldirectoryai.com), with unedited script output. [Watch the MP4](assets/demo.mp4).
+An unedited screen recording of a real session. [Watch the MP4](assets/agent-demo.mp4).
 
-The audit found the site technically clean. AI search bots are allowed, the content is in the raw HTML, and the sitemap is clean. The biggest lever is **AEO (5.6/10)**: only 5 of 114 sections open with a direct 40-60 word answer.
+The agent re-runs the crawl and blocker checks and confirms each one with a second fetch as Googlebot, Bingbot, OAI-SearchBot, Claude-SearchBot and PerplexityBot. It finds no critical blockers and keeps the full-audit score at **7.4/10**. It then lists three quick wins:
+1. Start every tool page with an "X is a ... made by ..." sentence. That is one template change covering 1,410 pages.
+2. Change `dateModified` and `lastmod` only when a page's content actually changes.
+3. Make the tool and category counts match on the homepage, in llms.txt and in the sitemap.
+
+### The scripts on their own
+
+<p align="center">
+  <img src="assets/demo.gif" alt="Terminal demo: installing seo-master, then auditing tooldirectoryai.com. AI bots are allowed, the page is indexable, 5 of 114 sections are answer-first, and the scripts-only composite score is 8.9." width="100%">
+</p>
+
+The same site, checked with just the bundled scripts. [Watch the MP4](assets/demo.mp4).
+
+The scripts score it **8.9** because they cover fewer checks than the full agent audit, which adds competitors, content and entity review. The weakest pillar is **AEO (5.6/10)**: only 5 of 114 sections open with a direct 40-60 word answer.
 
 ## What you get
 
