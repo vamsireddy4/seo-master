@@ -30,7 +30,7 @@ def check(md):
         if m:
             h = m.group(2).strip()
             if not (h.endswith("?") or QUESTION_WORDS.match(h)):
-                issues.append((n, f"heading is not a question: {h!r}"))
+                issues.append((n, f"note: heading is not a question: {h!r} (fine unless the section answers a question)"))
             section = {"line": n, "text": ""}
             continue
         if line.startswith("|"):
@@ -53,7 +53,7 @@ def check(md):
         if section is not None and section["text"] == "":
             first_two = " ".join(re.split(r"(?<=[.!?])\s+", line)[:2])
             if not re.search(r"\d", first_two):
-                issues.append((n, "first 2 sentences under heading have no number/fact"))
+                issues.append((n, "note: first 2 sentences under heading have no number/fact"))
             section["text"] = line
     return issues
 
@@ -78,7 +78,8 @@ if __name__ == "__main__":
         found = check(open(sys.argv[1], encoding="utf-8").read())
         for n, msg in found:
             print(f"line {n}: {msg}")
-        print(f"{len(found)} issue(s)" if found else "OK: page looks quotable")
-        sys.exit(1 if found else 0)
+        hard = [m for _, m in found if not m.startswith("note:")]
+        print(f"{len(hard)} issue(s), {len(found) - len(hard)} note(s)" if found else "OK: page looks quotable")
+        sys.exit(1 if hard else 0)  # notes never fail: question headings are a default, not a Google rule
     else:
         sys.exit(__doc__)

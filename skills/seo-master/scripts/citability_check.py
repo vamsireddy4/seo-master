@@ -9,7 +9,8 @@ Per H2/H3 section it reports:
   answer-first            first paragraph is 40-60 words and does not open with a pronoun
   block length            section body words (130-170 is the citable-passage sweet spot; a heuristic, not a rule)
   evidence                numbers/stats per 100 words, and outbound source links in the section
-Exit 1 when under half the sections are answer-first. Uses the raw HTML (what AI crawlers that skip JS see). Stdlib only.
+Warns when under half the sections are answer-first (Google prescribes no passage length, so this never fails);
+exit 1 only when no sections are readable in raw HTML. Uses the raw HTML (what AI crawlers that skip JS see). Stdlib only.
 """
 import re, sys, urllib.request
 from html.parser import HTMLParser
@@ -86,7 +87,8 @@ def main(src):
     n = len(rows); af = sum(r["answer_first"] for r in rows); q = sum(r["question"] for r in rows)
     sweet = sum(130 <= r["block_words"] <= 170 for r in rows); ev = sum(r["stats_per_100"] >= 1 for r in rows)
     print(f"\n{n} sections | answer-first {af}/{n} | question headings {q}/{n} | 130-170w blocks {sweet}/{n} | with stats {ev}/{n}")
-    return 0 if af * 2 >= n else 1
+    if af * 2 < n: print("WARN: under half the sections open with a direct answer (a heuristic, not a Google rule).")
+    return 0
 
 
 def selftest():
