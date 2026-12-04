@@ -83,7 +83,24 @@ Keywords and topical maps · page briefs and fact-checks · Search Console decay
 | Any agent | `npx skills add vamsireddy4/seo-master` (`-g` for all projects) |
 | Claude Code | `/plugin marketplace add vamsireddy4/seo-master`, `/plugin install seo-master@seo-master` |
 | Gemini CLI | `gemini extensions install https://github.com/vamsireddy4/seo-master` |
-| Manual / chat web | Copy `skills/seo-master/` or upload `SKILL.md` + `references/` as project knowledge |
+| Manual | Copy `skills/seo-master/` into your agent's skills folder |
+
+## Use it in ChatGPT, Gemini and Claude chat
+
+Chat apps can't install a skill folder, so the [`chat/`](chat/) folder has a ready-made bundle: one instructions file, one knowledge file with the whole method, and two offline scripts.
+
+| App | Setup (once) |
+|---|---|
+| **ChatGPT** (Custom GPT, Plus or higher) | Explore GPTs → Create → Configure. Paste [`chat/INSTRUCTIONS.md`](chat/INSTRUCTIONS.md) into **Instructions**. Upload [`chat/seo-master-knowledge.md`](chat/seo-master-knowledge.md), [`chat/score.py`](chat/score.py) and [`chat/report_pdf.py`](chat/report_pdf.py) as **Knowledge**. Turn on **Web Search** and **Code Interpreter & Data Analysis**. Save. |
+| **ChatGPT** (Project) | New project → Instructions: paste `chat/INSTRUCTIONS.md` → Files: add the same 3 files. |
+| **Gemini** (Gem) | Gems → New Gem. Paste `chat/INSTRUCTIONS.md` into **Instructions**, add `chat/seo-master-knowledge.md` as **Knowledge**. Save. |
+| **Claude.ai** (Project) | New project → Set project instructions: paste `chat/INSTRUCTIONS.md` → Add `chat/seo-master-knowledge.md` to project knowledge. |
+
+Then just type: `Audit https://example.com`. The chat app browses the site, runs all 12 steps, scores SEO / AEO / GEO and writes the full report. ChatGPT also turns it into a PDF with `report_pdf.py`; in other apps you get the same report as clean Markdown tables.
+
+What differs from coding agents: chat apps fetch pages with their browsing tool instead of `crawl.py`, so checks needing raw HTTP headers or a WAF probe are marked `estimated`. The scoring rules, checks and report are the same.
+
+Maintainers: after editing the skill, run `python3 build_chat.py` (and `--check` before pushing) to refresh `chat/`.
 
 ## Scripts
 
