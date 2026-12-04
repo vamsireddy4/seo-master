@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/banner.png" alt="SEO Master: one Agent Skill that audits a website for SEO, AEO and GEO." width="100%">
+  <img src="assets/banner.png" alt="SEO Master: get found on Google and cited by AI. One skill audits any website, scores it, and hands you the fixes, keywords, backlinks and a week-by-week plan." width="100%">
 </p>
 
 <p align="center">
@@ -38,6 +38,12 @@ The agent crawls your site, double-checks every blocker, scores SEO / AEO / GEO 
   <img src="assets/agent-demo.gif" alt="Screen recording of an seo-master audit running inside an AI agent." width="100%">
 </p>
 
+**A real result.** This is what the audit found on tooldirectoryai.com:
+
+<p align="center">
+  <img src="assets/scorecard.png" alt="Real audit of tooldirectoryai.com: overall 7.1 out of 10, SEO 8.1, AEO 7.2, GEO 5.4. Biggest lever is GEO: almost no third-party mentions. Top 3 fixes listed." width="100%">
+</p>
+
 Or run the scripts yourself:
 
 ```
@@ -54,6 +60,10 @@ PASS GEO-01 | Summary: 1/1 passed.
 
 ## What you get
 
+<p align="center">
+  <img src="assets/three-scores.png" alt="Three scores, not one: SEO is your shop on the main road, AEO is giving the answer first, GEO is AI recommending you by name. Weights 45, 25 and 30 percent." width="100%">
+</p>
+
 1. **Three scores, not one.** SEO, AEO and GEO separately — a GEO bot block never trashes your Google score.
 2. **Blockers first.** Indexation traps, WAF walls, JS-only content. Each confirmed twice.
 3. **Competitor intel.** 5-8 rivals, one-line strategy read each, gaps ranked by effort × impact.
@@ -63,9 +73,17 @@ PASS GEO-01 | Summary: 1/1 passed.
 7. **30-45-60-90 roadmap + a week-by-week checklist.** Every task has a URL, a change, a metric and a check-by date. The Week 1-12 checklist tells the owner exactly what to do, where, and how to know it's done.
 8. **PDF report.** Styled, with a download link.
 
+<p align="center">
+  <img src="assets/plan.png" alt="Every audit ends with a plan you can follow: a keyword plan of 15-30 keywords each mapped to one page, a backlink plan of 15-25 real sites checked live, and a week 1 to 12 checklist." width="100%">
+</p>
+
 **Never fakes numbers.** Every figure is Verified, Estimated or Not measured. Unmeasured work is excluded from the score — never counted as zero.
 
 ## How it works
+
+<p align="center">
+  <img src="assets/how-it-works.png" alt="From one URL to a plan in 4 phases: crawl, audit 12 steps across SEO AEO and GEO, compete against 5-8 rivals, deliver scores, PDF, keyword and backlink plan, weekly checklist and fixes.json. verify_fixes.py proves each fix is live." width="100%">
+</p>
 
 1. **Crawl** — 10 pages (quick) or 50-100 (full) into `.audit/pages.json`.
 2. **Audit** — 12 checks across SEO, AEO and GEO. Training bots (`GPTBot`) and citation bots (`OAI-SearchBot`) judged separately.
@@ -79,6 +97,10 @@ Local repo? Fixes point at the exact source file. Client site? Same pipeline, pa
 Keywords and topical maps · page briefs and fact-checks · Search Console decay and cannibalisation · AI visibility tracking · Quality Rater grading · B2B/SaaS/ecommerce/local playbooks · migrations and log analysis · link prospecting and digital PR. Ask, and the skill loads just that module.
 
 ## Install anywhere
+
+<p align="center">
+  <img src="assets/agents.png" alt="Works in code and in chat: install with npx skills add in Claude Code, Cursor, Codex, Gemini CLI, Copilot and 40 more, or paste the instructions and upload one knowledge file in ChatGPT, Gemini or Claude.ai." width="100%">
+</p>
 
 | Where | How |
 |---|---|
