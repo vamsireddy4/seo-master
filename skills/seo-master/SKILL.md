@@ -111,7 +111,7 @@ Load `references/phase3-competitors.md`: pick 5-8 by SERP + AI-mention overlap, 
 | `entity_schema.py --name ... --url ... --same-as ...` | Organization + WebSite JSON-LD `@graph` |
 | `keyword_score.py` / `pick_keywords.py` / `gsc_tools.py` | Keyword scoring, long-tail picks, SC striking distance / decay / cannibalisation |
 | `aeo_gaps.py` / `sov_experiment.py` | AI share of voice + test-vs-control lift |
-| `report_pdf.py report.md` | Report → PDF with `@vamsireddy4` 1px footer + download link |
+| `report_pdf.py report.md` | Report → styled PDF (tables kept whole) + download link |
 
 ## Voice
 

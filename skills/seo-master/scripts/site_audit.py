@@ -7,9 +7,12 @@ Usage: site_audit.py https://example.com [--sample 10]
 Checks: robots.txt AI bots (blocked / named explicitly), llms.txt, canonical host (www vs non-www),
 temporary (302/307) vs permanent redirects on sitemap URLs, soft 404s, sitemap size and lastmod,
 raw-HTML text (JS-only pages), duplicate titles / meta descriptions, canonical tags pointing at
-another host, and schema logo/image URLs that do not resolve. Stdlib only; read-only GETs.
+another host, multiple / out-of-<head> canonicals, templated descriptions (start with the title),
+bot-challenge pages (Cloudflare, PerimeterX, DataDome, Imperva, Akamai: reported, not audited),
+TLS certificate expiry, robots.txt 429/5xx (Google pauses crawling), and schema logo/image URLs
+that do not resolve. Stdlib only; read-only GETs.
 """
-import json, re, sys, uuid
+import json, re, socket, ssl, sys, time, uuid
 import urllib.error, urllib.request
 from collections import Counter
 from urllib.parse import urlsplit, urljoin
@@ -26,14 +29,20 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 
 
 def fetch(url, follow=True):
-    """-> (status, final_url, location_header, body)."""
+    """-> (status, final_url, location_header, body). Response headers land in fetch.headers."""
+    # ponytail: headers via a function attribute (last response only); fine single-threaded, return them if this goes concurrent
     opener = urllib.request.build_opener() if follow else urllib.request.build_opener(_NoRedirect)
     req = urllib.request.Request(url, headers={"User-Agent": UA})
+    fetch.headers = {}
     try:
         with opener.open(req, timeout=20) as r:
+            fetch.headers = r.headers
             return r.status, r.geturl(), r.headers.get("Location", ""), r.read(3_000_000).decode("utf-8", "replace")
     except urllib.error.HTTPError as e:
-        return e.code, url, e.headers.get("Location", ""), ""
+        fetch.headers = e.headers
+        try: body = e.read(3_000_000).decode("utf-8", "replace")  # challenge pages arrive as 403/503 bodies
+        except OSError: body = ""
+        return e.code, url, e.headers.get("Location", ""), body
     except (urllib.error.URLError, TimeoutError, OSError) as e:
         return 0, url, "", str(e)
 
@@ -55,6 +64,51 @@ def page_meta(html):
         "canonical": first(r'<link[^>]+rel=["\']canonical["\'][^>]+href=["\']([^"\']+)')
                      or first(r'<link[^>]+href=["\']([^"\']+)["\'][^>]+rel=["\']canonical'),
     }
+
+
+CHALLENGE_MARKERS = ("_cf_chl_opt", "cf-chl-", "px-captcha", "_pxappid", "captcha-delivery.com", "_incapsula_resource", "sec-if-cpt")
+CHALLENGE_TITLES = ("just a moment...", "attention required! | cloudflare", "pardon our interruption", "access to this page has been denied")
+
+
+def challenged(headers, html):
+    """True when a WAF/bot wall served a challenge instead of the page (so nothing else about it is real)."""
+    if (headers.get("cf-mitigated") or "").lower() == "challenge": return True
+    low = html.lower()
+    title = re.search(r"<title[^>]*>(.*?)</title>", low, re.S)
+    hit = any(m in low for m in CHALLENGE_MARKERS) or (title and title.group(1).strip() in CHALLENGE_TITLES)
+    return bool(hit) and visible_words(html) < 150  # real pages can embed the PX/CF script; only a near-empty page is a wall
+
+
+def canonical_issues(html):
+    """Multiple canonicals with different targets; canonical outside <head> (Google ignores both)."""
+    out, head_end = [], re.search(r"</head\s*>|<body\b", html, re.I)
+    tags = [(m.start(), m.group(0)) for m in re.finditer(r"<link\b[^>]*>", html, re.I) if re.search(r'rel=["\']?canonical', m.group(0), re.I)]
+    hrefs = {h.group(1).strip() for _, t in tags if (h := re.search(r'href=["\']([^"\']+)', t, re.I))}
+    if len(hrefs) > 1: out.append(f"{len(tags)} canonical tags with different targets ({', '.join(sorted(hrefs))}); Google may ignore all of them")
+    if head_end and any(pos > head_end.start() for pos, _ in tags): out.append("canonical tag outside <head>; Google ignores it there")
+    return out
+
+
+def templated(metas):
+    """Pages whose description just starts with their own title (template fill)."""
+    return [u for u, m in metas.items() if m["title"] and m["description"].lower().startswith(m["title"].lower())]
+
+
+def tls_finding(days_left):
+    if days_left < 0: return ("HIGH", "TLS certificate has EXPIRED; browsers and crawlers refuse the site")
+    if days_left <= 14: return ("HIGH", f"TLS certificate expires in {days_left:.0f} days; renew now (check auto-renew)")
+    return None
+
+
+def cert_days_left(host):
+    """Days until the served certificate expires; -1 if verification fails because it already expired."""
+    try:
+        with socket.create_connection((host, 443), timeout=10) as sock, ssl.create_default_context().wrap_socket(sock, server_hostname=host) as s:
+            return (ssl.cert_time_to_seconds(s.getpeercert()["notAfter"]) - time.time()) / 86400
+    except ssl.SSLCertVerificationError as e:
+        return -1 if "expired" in str(e).lower() else None
+    except OSError:
+        return None
 
 
 def schema_asset_urls(html, base):
@@ -80,11 +134,14 @@ def audit(site, sample=10):
     f = []  # (severity, message)
     add = lambda sev, msg: f.append((sev, msg))
     status, home, _, home_html = fetch(site)
+    if challenged(fetch.headers, home_html):
+        return [("HIGH", f"homepage {home} challenged by a bot wall (HTTP {status}), not audited; allowlist the audit UA/IP or verify in a browser, and check search/AI bots are not challenged too")]
     if status != 200:
         return [("HIGH", f"homepage returned HTTP {status} ({home_html[:120]})")]
     host = urlsplit(home).netloc
     base = f"{urlsplit(home).scheme}://{host}"
     print(f"Site resolves to {base}")
+    if base.startswith("https://") and (days := cert_days_left(urlsplit(home).hostname)) is not None and (t := tls_finding(days)): add(*t)
 
     other = host[4:] if host.startswith("www.") else "www." + host
     s, _, loc, _ = fetch(f"{urlsplit(home).scheme}://{other}/", follow=False)
@@ -92,7 +149,8 @@ def audit(site, sample=10):
     elif s == 200: add("HIGH", f"both {host} and {other} serve 200; pick one and 301 the other")
 
     code, _, _, robots = fetch(base + "/robots.txt")
-    if code != 200: add("MEDIUM", f"robots.txt returned HTTP {code}")
+    if code == 429 or 500 <= code < 600: add("HIGH", f"robots.txt returned HTTP {code}: Google treats this like 5xx and pauses crawling the site (crawling paused); serve 200 or 404")
+    elif code != 200: add("MEDIUM", f"robots.txt returned HTTP {code}")
     else:
         blocked = blocked_bots(robots, base + "/")
         if search := [b for b in blocked if b not in TRAINING_BOTS]: add("HIGH", f"robots.txt blocks AI search/user bots: {', '.join(search)}")
@@ -119,23 +177,29 @@ def audit(site, sample=10):
         if wrong: add("HIGH", f"{len(wrong)}/{len(urls)} sitemap URLs use another host (e.g. {wrong[0]}); list only {host}")
 
     pages = [home] + [u for u in urls if u.rstrip("/") != home.rstrip("/")][:sample]
-    metas, thin = {}, []
+    metas, thin, walled = {}, [], []
     for u in pages:
         s, final, loc, html = fetch(u, follow=False)
         if s in (301, 302, 303, 307, 308):
             add("HIGH" if s != 301 and s != 308 else "MEDIUM", f"sitemap URL {u} redirects ({s}) to {loc}; list the final URL")
             s, final, _, html = fetch(u)
+        if challenged(fetch.headers, html): walled.append(final); continue
         if s != 200: add("HIGH", f"{u} returns HTTP {s}"); continue
         meta = metas[final] = page_meta(html)
+        for msg in canonical_issues(html): add("HIGH", f"{final}: {msg}")
         if meta["canonical"] and urlsplit(urljoin(final, meta["canonical"])).netloc != host:
             add("HIGH", f"{final} canonical points to another host: {meta['canonical']}")
         if visible_words(html) < MIN_WORDS: thin.append(final)
+    if walled: add("HIGH", f"{len(walled)} sampled page(s) challenged by a bot wall, not audited: {', '.join(walled[:3])}")
     if thin: add("HIGH", f"{len(thin)}/{len(metas)} pages have under {MIN_WORDS} words in raw HTML (rendering test: content likely needs JS, add SSR/prerender; not a thin-content verdict): {', '.join(thin[:3])}")
     for field in ("title", "description"):
         dup = [v for v, n in Counter(m[field] for m in metas.values() if m[field]).items() if n > 1]
         missing = sum(1 for m in metas.values() if not m[field])
         if dup: add("MEDIUM", f"duplicate {field} on several pages: {dup[0][:70]!r}")
         if missing: add("MEDIUM", f"{missing} pages have no {field}")
+    tpl = templated(metas)
+    if len(tpl) >= 3 and len(tpl) >= 0.3 * len(metas):
+        add("MEDIUM", f"templated meta descriptions: {len(tpl)}/{len(metas)} start with the page title (e.g. {tpl[0]}); write a real summary")
 
     for u in schema_asset_urls(home_html, home):
         if u.startswith("!"): add("MEDIUM", "homepage has an invalid JSON-LD block")
@@ -154,6 +218,23 @@ def selftest():
     assert page_meta(html) == {"title": "Home", "description": "Desc", "canonical": "https://www.a.com/"}
     assert schema_asset_urls(html, "https://a.com/") == ["https://a.com/f.jpg", "https://a.com/logo.png"]
     assert schema_asset_urls('<script type="application/ld+json">{bad</script>', "https://a.com/") == ["!invalid JSON-LD block"]
+    # bot challenge: header alone, or marker/title on a near-empty page; a real page embedding the PX script passes
+    assert challenged({"cf-mitigated": "challenge"}, "")
+    assert challenged({}, "<title>Just a moment...</title><script>window._cf_chl_opt={}</script>")
+    assert challenged({}, "<html><title>Access to this page has been denied</title></html>")
+    assert not challenged({}, "<script>window._pxAppId='x'</script><p>" + "word " * 200 + "</p>")
+    assert not challenged({}, "<title>Home</title><p>hi</p>")
+    # canonicals
+    two = '<head><link rel="canonical" href="/a"><link rel="canonical" href="/b"></head><body></body>'
+    assert len(canonical_issues(two)) == 1 and "different targets" in canonical_issues(two)[0]
+    assert canonical_issues('<head><link rel="canonical" href="/a"><link rel=canonical href="/a"></head>') == []
+    assert "outside <head>" in canonical_issues('<head></head><body><link rel="canonical" href="/a"></body>')[0]
+    # templated descriptions
+    ms = {"/a": {"title": "Red Shoes", "description": "Red Shoes - buy red shoes online"}, "/b": {"title": "B", "description": "Other"}}
+    assert templated(ms) == ["/a"]
+    # TLS
+    assert tls_finding(-1)[0] == "HIGH" and "EXPIRED" in tls_finding(-1)[1]
+    assert tls_finding(10)[0] == "HIGH" and tls_finding(30) is None
     print("selftest ok")
 
 

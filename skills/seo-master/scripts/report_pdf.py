@@ -6,19 +6,15 @@ Usage: report_pdf.py report.md [--out report.pdf]
 
 Renders Markdown -> styled HTML -> PDF with headless Chrome / Chromium / Edge when one is installed
 (tables, colors, page breaks). With no browser it falls back to a styled PDF built with the
-stdlib (headings, real grid tables kept whole on one page, bullets, watermark).
-Every page carries the watermark "@vamsireddy4" centered at the bottom in 1px text.
+stdlib (headings, real grid tables kept whole on one page, bullets).
 Prints file:// link (also as a terminal hyperlink) to the finished PDF. Stdlib only.
 """
 import html, os, re, shutil, subprocess, sys, tempfile, zlib
 from pathlib import Path
 
-WATERMARK = "@vamsireddy4"
-WM_PX = 1  # watermark size requested: 1px (0.75pt in PDF units)
 
 CSS = """
-@page { size: A4; margin: 16mm 14mm 18mm;
-  @bottom-center { content: "{MARK}"; font-size: {WM}px; color: #6a737d; vertical-align: bottom; padding-bottom: 6mm; } }
+@page { size: A4; margin: 16mm 14mm 18mm; }
 body { font: 10.5pt/1.5 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: #1b1f24; }
 h1 { font-size: 21pt; margin: 0 0 4pt; letter-spacing: -.01em; }
 h2 { font-size: 14pt; margin: 18pt 0 6pt; padding-bottom: 3pt; border-bottom: 1.5pt solid #1b1f24; break-after: avoid; }
@@ -32,7 +28,7 @@ pre { background: #f6f8fa; border: .6pt solid #d8dee4; padding: 7pt; white-space
 pre code { background: none; padding: 0; }
 a { color: #0b5cad; text-decoration: none; } hr { border: 0; border-top: .6pt solid #c9d1d9; margin: 12pt 0; }
 blockquote { border-left: 3pt solid #c9d1d9; margin: 6pt 0; padding: 0 0 0 9pt; color: #4a5560; }
-""".replace("{WM}", str(WM_PX)).replace("{MARK}", WATERMARK)
+"""
 
 
 def inline(t):
@@ -115,8 +111,16 @@ PAD = 5  # table cell padding
 WINANSI_EXTRA = {"—": "\x97", "–": "\x96", "\u2018": "\x91", "\u2019": "\x92",
                  "\u201c": "\x93", "\u201d": "\x94", "•": "\x95", "…": "\x85",
                  "€": "\x80", "→": "->", "✓": "v", "✗": "x", "·": "\xb7"}
-_NARROW = set("iljtfI.,;:!'\"|()[] ")
-_WIDE = set("mwMW@%")
+# Adobe AFM advance widths (1/1000 em) for ASCII 32-126; standard-14 fonts need no embedding.
+_HELV = [278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278] + [556]*10 + [278,278,584,584,584,556,1015,
+         667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,
+         278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,
+         556,500,722,500,500,500,334,260,334,584]
+_HELV_B = [278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278] + [556]*10 + [333,333,584,584,584,611,975,
+           722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,
+           333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,
+           611,556,778,556,556,500,389,280,389,584]
+_EXTRA_W = {"\x97": 1000, "\x96": 556, "\x95": 350, "\x85": 1000, "\x91": 222, "\x92": 222, "\x93": 333, "\x94": 333, "\xb7": 278}
 
 
 def pdf_text(s):
@@ -136,9 +140,17 @@ def pdf_text(s):
     return "".join(out)
 
 
-def str_width(s, size, bold=False):
-    w = sum(0.32 if c in _NARROW else 0.62 if c in _WIDE else 0.50 for c in s)
-    return w * size * (1.04 if bold else 1.0)
+def str_width(s, size, font=None):
+    """Exact text advance width in points for the standard fonts (font: F_REG / F_BOLD / F_MONO or a bool for bold)."""
+    font = F_BOLD if font is True else F_REG if font in (None, False) else font
+    if font == F_MONO:
+        return len(pdf_text(s).replace("\\", "")) * 0.6 * size
+    table = _HELV_B if font == F_BOLD else _HELV
+    total = 0
+    for ch in pdf_text(s).replace("\\(", "(").replace("\\)", ")").replace("\\\\", "\\"):
+        o = ord(ch)
+        total += table[o - 32] if 32 <= o <= 126 else _EXTRA_W.get(ch, 556)
+    return total * size / 1000
 
 
 def inline_runs(t):
@@ -192,21 +204,33 @@ def parse_blocks(md):
     return blocks
 
 
+def _words(runs):
+    """[(word, font, space_before)] from runs, remembering real spaces between runs."""
+    out, space = [], False
+    for txt, f in runs:
+        for tok in re.split(r"( +)", txt):
+            if not tok: continue
+            if tok.isspace(): space = True; continue
+            out.append((tok, f, space and bool(out))); space = False
+    return out
+
+
+def line_width(line, size, force=None):
+    return sum(str_width(w, size, force or f) + (str_width(" ", size) if sp and k else 0)
+               for k, (w, f, sp) in enumerate(line))
+
+
 def runs_width(runs, size):
-    return sum(str_width(t, size, f == F_BOLD) + str_width(" ", size) for t, f in runs)
+    return line_width(_words(runs), size)
 
 
-def wrap_runs(runs, size, max_w):
-    words = [(w, f) for t, f in runs for w in t.split(" ") if w]
-    lines, cur, cur_w = [], [], 0.0
-    sp = str_width(" ", size)
-    for w, f in words:
-        ww = str_width(w, size, f == F_BOLD)
-        if cur and cur_w + sp + ww > max_w:
-            lines.append(cur); cur, cur_w = [(w, f)], ww
+def wrap_runs(runs, size, max_w, force=None):
+    lines, cur = [], []
+    for w in _words(runs):
+        if cur and line_width(cur + [w], size, force) > max_w:
+            lines.append(cur); cur = [(w[0], w[1], False)]
         else:
-            if cur: cur_w += sp
-            cur.append((w, f)); cur_w += ww
+            cur.append(w)
     if cur: lines.append(cur)
     return lines
 
@@ -219,8 +243,16 @@ def table_geom(head, rows):
     for r in [head] + rows:
         for c in range(min(n, len(r))):
             nat[c] = max(nat[c], runs_width(r[c], size))
-    scale = min(1.0, CW / max(1.0, sum(nat) + 2 * PAD * n))
-    widths = [w * scale for w in nat]
+    # each column at least as wide as its longest word, so words never spill into the next cell
+    word = [max([str_width(w, size, F_BOLD if ri == 0 else f) for ri, r in enumerate([head] + rows)
+                 if c < len(r) for w, f, _ in _words(r[c])] or [0.0]) for c in range(n)]
+    room = CW - 2 * PAD * n
+    if sum(word) >= room:  # ponytail: pathological tables shrink every column evenly
+        widths = [w * room / sum(word) for w in word]
+    else:
+        extra = [max(0.0, a - b) for a, b in zip(nat, word)]
+        share = min(1.0, (room - sum(word)) / max(1.0, sum(extra)))
+        widths = [b + e * share for b, e in zip(word, extra)]
     slack = CW - sum(widths) - 2 * PAD * n
     if slack > 0 and n:  # spread leftover evenly
         widths = [w + slack / n for w in widths]
@@ -234,11 +266,13 @@ def table_geom(head, rows):
 
 def block_height(b):
     kind = b[0]
-    if kind == "h": return LH[{1: "h1", 2: "h2", 3: "h3"}[b[1]]] + 6
+    if kind == "h":
+        lvl = {1: "h1", 2: "h2", 3: "h3"}[b[1]]
+        return len(wrap_runs(b[2], FS[lvl], CW, F_BOLD)) * LH[lvl] + 6 + (4 if b[1] == 2 else 0) + 8
     if kind == "hr": return 14
     if kind == "table": return table_geom(b[1], b[2])[3] + 8
     if kind == "pre":
-        return max(1, sum(len(wrap_runs([(ln, F_MONO)], 8.5, CW)) for ln in b[1].splitlines())) * 12 + 10
+        return max(1, sum(len(wrap_runs([(ln, F_MONO)], 8.5, CW, F_MONO)) for ln in b[1].splitlines())) * 12 + 10
     if kind == "list":
         return sum(max(1, len(wrap_runs(r, FS["body"], CW - 18))) * LH["body"] + 2 for _, r in b[1]) + 4
     if kind == "p":
@@ -250,7 +284,7 @@ def paginate(blocks):
     """Whole blocks stay on one page; oversized tables split with repeated header."""
     usable = PG_H - MG_TOP - MG_BOT
     pages, cur, left = [], [], usable
-    for b in blocks:
+    for k, b in enumerate(blocks):
         h = block_height(b)
         if b[0] == "table" and h > usable:  # oversized: split rows, repeat header
             if cur:
@@ -268,29 +302,35 @@ def paginate(blocks):
             else:
                 left = usable
             continue
-        if h > left and cur:
+        if b[0] == "h" and k + 1 < len(blocks):  # keep a heading with (the start of) what follows it
+            nxt = blocks[k + 1]
+            need = h + min(block_height(nxt), usable - h) if nxt[0] != "table" else h + min(block_height(nxt), usable - h)
+            if need > left and cur:
+                pages.append(cur); cur, left = [], usable
+        elif h > left and cur:
             pages.append(cur); cur, left = [], usable
         cur.append(b); left -= h
-        if b[0] == "h" and left < 30 and b is not blocks[-1]:
-            pages.append(cur); cur, left = [], usable  # no orphan heading at page foot
     if cur: pages.append(cur)
     return pages
 
 
 def text_pdf(md, out):
-    """Fallback: styled A4 PDF (headings, real tables, bullets, watermark). Pure stdlib."""
+    """Fallback: styled A4 PDF (headings, real tables, bullets). Pure stdlib."""
     ops, y = [], PG_H - MG_TOP
-    show = lambda font, size, x, yy, t: ops.append(
-        f"BT /{font} {size} Tf 1 0 0 1 {x:.1f} {yy:.1f} Tm ({pdf_text(t)}) Tj ET")
+    show = lambda font, size, x, yy, t: ops.append(  # yy = top of the line box; baseline sits 0.8 em below
+        f"0 g BT /{font} {size} Tf 1 0 0 1 {x:.1f} {yy - 0.8 * size:.1f} Tm ({pdf_text(t)}) Tj ET")
+
+    def draw_line(line, size, x, yy, force=None):
+        for k, (w, f, sp) in enumerate(line):
+            if sp and k: x += str_width(" ", size)
+            show(force or f, size, x, yy, w)
+            x += str_width(w, size, force or f)
     rect = lambda x, yy, w, h, g, fill: ops.append(
         f"{g:.2f} {'g' if fill else 'G'} {x:.1f} {yy:.1f} {w:.1f} {h:.1f} re {'f' if fill else 'S'}")
 
     def draw_runs(runs, size, x, yy, max_w):
         for line in wrap_runs(runs, size, max_w):
-            xx = x
-            for t, f in line:
-                show(f, size, xx, yy, t + " ")
-                xx += str_width(t + " ", size, f == F_BOLD)
+            draw_line(line, size, x, yy)
             yy -= LH["body"] if size == FS["body"] else LH["table"]
         return yy
 
@@ -303,16 +343,14 @@ def text_pdf(md, out):
                 rect(MG_X, y - rh, CW, rh, 0.93, True)
             xx = MG_X
             for c in range(len(widths)):
-                yy = y - PAD - size
+                yy = y - PAD
                 for line in cells[c] if c < len(cells) else []:
-                    xxx = xx + PAD
-                    for t, f in line:
-                        show(f if not header else F_BOLD, size, xxx, yy, t + " ")
-                        xxx += str_width(t + " ", size, True if header else f == F_BOLD)
+                    draw_line(line, size, xx + PAD, yy, F_BOLD if header else None)
                     yy -= LH["table"]
                 # verticals
                 ops.append(f"0.75 G 0.6 w {xx:.1f} {y - rh:.1f} m {xx:.1f} {y:.1f} l S")
                 xx += widths[c] + 2 * PAD
+            ops.append(f"0.75 G 0.6 w {MG_X + CW:.1f} {y - rh:.1f} m {MG_X + CW:.1f} {y:.1f} l S")  # right border
             ops.append(f"0.75 G 0.6 w {MG_X:.1f} {y - rh:.1f} m {MG_X + CW:.1f} {y - rh:.1f} l S")
             y -= rh
         ops.append(f"0 G 0.75 G 0.6 w {MG_X:.1f} {y:.1f} m {MG_X + CW:.1f} {y:.1f} l S")
@@ -323,11 +361,9 @@ def text_pdf(md, out):
             kind = b[0]
             if kind == "h":
                 size = FS[{1: "h1", 2: "h2", 3: "h3"}[b[1]]]
-                for line in wrap_runs(b[2], size, CW):
-                    xx = MG_X
-                    for t, f in line:
-                        show(F_BOLD, size, xx, y, t + " ")
-                        xx += str_width(t + " ", size, True)
+                if y < PG_H - MG_TOP - 1: y -= 8  # air above headings, except at page top
+                for line in wrap_runs(b[2], size, CW, F_BOLD):
+                    draw_line(line, size, MG_X, y, F_BOLD)
                     y -= LH[{1: "h1", 2: "h2", 3: "h3"}[b[1]]]
                 if b[1] == 2:  # h2 rule
                     ops.append(f"0 G 1.2 w {MG_X:.1f} {y + 2:.1f} m {MG_X + CW:.1f} {y + 2:.1f} l S")
@@ -342,10 +378,7 @@ def text_pdf(md, out):
                     else:
                         show(F_REG, FS["body"], MG_X, y, marker + " ")
                     for line in wrap_runs(runs, FS["body"], CW - 18):
-                        xx = MG_X + 18
-                        for t, f in line:
-                            show(f, FS["body"], xx, y, t + " ")
-                            xx += str_width(t + " ", FS["body"], f == F_BOLD)
+                        draw_line(line, FS["body"], MG_X + 18, y)
                         y -= LH["body"]
                     y -= 2
                 y -= 4
@@ -355,11 +388,8 @@ def text_pdf(md, out):
                 y -= 4
             elif kind == "pre":
                 for ln in b[1].splitlines():
-                    for line in wrap_runs([(ln, F_MONO)], 8.5, CW):
-                        xx = MG_X
-                        for t, f in line:
-                            show(F_MONO, 8.5, xx, y, t + " ")
-                            xx += str_width(t + " ", 8.5)
+                    for line in wrap_runs([(ln, F_MONO)], 8.5, CW, F_MONO):
+                        draw_line(line, 8.5, MG_X, y, F_MONO)
                         y -= 12
                 y -= 10
             elif kind == "hr":
@@ -374,11 +404,10 @@ def text_pdf(md, out):
         "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
         "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>",
         "<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>"]
-    chunks = "".join(ops).split("@@PAGE@@")
-    wm_pt = WM_PX * 0.75
+    chunks = "\n".join(ops).split("@@PAGE@@")
     for ch in chunks:
         if not ch.strip() and len(chunks) > 1: continue
-        body = ch + f"BT /F1 {wm_pt} Tf 1 0 0 1 {(PG_W - len(WATERMARK) * wm_pt * 0.55) / 2:.2f} 24 Tm ({WATERMARK}) Tj ET\n"
+        body = ch.strip("\n") + "\n"
         objs.append(f"<< /Length {len(body.encode('latin-1'))} >>\nstream\n{body}endstream")
         objs.append(f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {PG_W} {PG_H}] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents {len(objs)} 0 R >>")
         kids.append(f"{len(objs)} 0 R")
@@ -416,7 +445,7 @@ def selftest():
     assert "<h1>T</h1>" in h and "<strong>b</strong>" in h and "<code>c</code>" in h and 'href="https://a.b"' in h
     assert "<th>A</th>" in h and "<td>2</td>" in h and "<ul><li>x</li><li>y</li></ul>" in h and "&lt;x&gt;" in h
     page = page_html("# T", "T")
-    assert f'@bottom-center {{ content: "{WATERMARK}"; font-size: 1px' in page
+    assert "@bottom-center" not in page  # no watermark
     # fallback engine: headings bold, tables drawn as grids (never raw pipes), keep-together
     blocks = parse_blocks("# T\n\n| A — B | C |\n|---|---|\n| 1 | 2 |\n| 3 | 4 |\n\n- x\n")
     assert blocks[0][0] == "h" and blocks[1][0] == "table" and blocks[2][0] == "list"
@@ -433,7 +462,7 @@ def selftest():
         assert b"\x97" in data  # em dash renders, never "?"
         assert b"/F2" in data  # bold used for headings + table header
         assert b" re f" in data  # header fill drawn
-        assert data.count(f"/F1 0.75 Tf".encode()) == n and data.count(f"({WATERMARK})".encode()) == n
+        assert b"0.75 Tf" not in data  # no watermark
     print("selftest ok")
 
 

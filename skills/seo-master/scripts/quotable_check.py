@@ -4,9 +4,9 @@
 Usage: quotable_check.py page.md
        quotable_check.py --selftest
 
-Flags: headings that are not questions, vague words, paragraphs that open with a
-pronoun (can't stand alone), sections whose first 2 sentences have no number/fact,
-and table cells that are bare or vague. Exit 1 if anything is flagged. Stdlib only.
+Flags (issues): vague words, paragraphs that open with a pronoun (can't stand alone) and table
+cells too bare to quote. Notes (never fail): headings that are not questions, and sections whose
+first 2 sentences have no number/fact. Exit 1 only when an issue (not a note) is found. Stdlib only.
 """
 import re
 import sys

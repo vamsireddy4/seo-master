@@ -108,7 +108,6 @@ every task names a URL, the change, a metric, a direction and a check-by date.
 1. Save the report as `seo-reports/<domain>-<YYYY-MM-DD>.md` in the working folder. Never overwrite an earlier report; dated files make re-rating possible.
 2. Run `python3 scripts/report_pdf.py seo-reports/<domain>-<YYYY-MM-DD>.md`. It writes the `.pdf` next to the Markdown.
    - It uses headless Chrome, Chromium or Edge when installed (styled tables), otherwise a plain-text PDF built with the Python standard library.
-   - **Every page carries the `@vamsireddy4` watermark centered at the bottom in 1px text.**
 3. Give the user the printed `file://` link as a clickable Markdown link, e.g. `[Download the PDF report](file:///…/seo-reports/example.com-2026-12-02.pdf)`. If the user is on another machine (a web or cloud agent), attach or upload the PDF through whatever file tool the platform offers.
 4. If no shell is available, give the Markdown report and tell the user to run `report_pdf.py` locally or print the page to PDF.
 

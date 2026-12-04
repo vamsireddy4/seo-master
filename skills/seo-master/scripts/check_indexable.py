@@ -4,19 +4,32 @@
 Usage: check_indexable.py <url> [<url> ...]
 Exit code 1 if any URL is blocked.
 """
-import re, sys, urllib.request, urllib.robotparser
+import os, re, sys, urllib.request
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from ai_crawl_check import blocked_bots  # RFC 9309 longest-match parser, shared
 from urllib.parse import urlsplit
 
 BOTS = ["Googlebot", "Bingbot", "OAI-SearchBot", "Claude-SearchBot", "PerplexityBot"]  # search bots only; training-bot blocks are a policy choice (see ai_crawl_check.py)
 UA = "Mozilla/5.0 (compatible; seo-fundamentals-check)"
 
+def _blocks(directives):
+    d = directives.lower()
+    return "noindex" in d or re.search(r"(^|[\s,])none($|[\s,])", d) is not None  # "none" = noindex, nofollow
+
+
 def noindex_in(html, header):
-    if "noindex" in (header or "").lower():
-        return "X-Robots-Tag header"
+    # X-Robots-Tag may be scoped: "otherbot: noindex" doesn't apply to Google
+    for part in re.split(r",(?=\s*[\w-]+\s*:)", header or ""):
+        scope, _, rest = part.rpartition(":") if re.match(r"\s*[\w-]+\s*:", part) and not part.strip().lower().startswith("unavailable_after") else ("", "", part)
+        if scope.strip().lower() in ("", "googlebot", "bingbot") and _blocks(rest):
+            return "X-Robots-Tag header"
     for tag in re.findall(r"<meta[^>]+>", html, re.I):
-        if re.search(r'name=["\']?(robots|googlebot)', tag, re.I) and "noindex" in tag.lower():
-            return "meta robots tag"
+        if re.search(r'name=["\']?(robots|googlebot)', tag, re.I):
+            m = re.search(r'content=["\']([^"\']*)', tag, re.I)
+            if m and _blocks(m.group(1)):
+                return "meta robots tag"
     return None
+
 
 def check(url):
     problems = []
@@ -27,23 +40,18 @@ def check(url):
     if where:
         problems.append(f"noindex via {where}")
     p = urlsplit(url)
-    # Fetch robots.txt ourselves: RobotFileParser.read() sends Python's default UA, and a WAF 403
-    # on that makes it report "disallow all" for every bot (false positive).
-    # ponytail: stdlib parser is first-match, Google is longest-match; fine for Allow-all/Disallow checks.
-    rp = urllib.robotparser.RobotFileParser()
+    # Fetch robots.txt ourselves with a browser-like UA: a WAF 403 on Python's default UA would read as "disallow all".
     try:
         req = urllib.request.Request(f"{p.scheme}://{p.netloc}/robots.txt", headers={"User-Agent": UA})
         try:
             with urllib.request.urlopen(req, timeout=20) as r:
-                body = r.read().decode("utf-8", "ignore")
+                body = r.read(512_000).decode("utf-8", "ignore")  # Google reads only the first 500 KiB
                 got = f"robots.txt HTTP {r.status}, {len(body)} bytes"
-                rp.parse(body.splitlines())
         except urllib.error.HTTPError as e:
-            if e.code >= 500:
-                raise
-            rp.parse([])  # 4xx robots.txt = no restrictions (RFC 9309)
-            got = f"robots.txt HTTP {e.code}"
-        blocked = [b for b in BOTS if not rp.can_fetch(b, url)]
+            if e.code >= 500 or e.code == 429:
+                raise  # Google treats 429 and 5xx as "crawling paused", not allow-all
+            body, got = "", f"robots.txt HTTP {e.code}"  # other 4xx = no restrictions (RFC 9309)
+        blocked = blocked_bots(body, url, BOTS)
         if blocked:
             # show what was received so a WAF/edge glitch can be told apart from a real rule; re-run before reporting
             problems.append(f"robots.txt disallows {', '.join(blocked)} ({got}; confirm with a second fetch)")
@@ -58,6 +66,9 @@ if __name__ == "__main__":
         assert noindex_in('<meta name="robots" content="noindex,follow">', None)
         assert noindex_in("", "noindex")
         assert not noindex_in('<meta name="description" content="noindex tips">', None)
+        assert noindex_in('<meta name="robots" content="none">', None)
+        assert not noindex_in("", "otherbot: noindex") and noindex_in("", "googlebot: noindex")
+        assert noindex_in("", "noindex, nofollow") and not noindex_in('<meta name="robots" content="index, follow">', None)
         sys.exit(print("selftest ok"))
     bad = False
     for u in sys.argv[1:]:

@@ -12,7 +12,6 @@ import re
 import sys
 import urllib.error
 import urllib.request
-import urllib.robotparser
 from urllib.parse import urlsplit
 
 AI_BOTS = ["GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot", "Claude-SearchBot", "Claude-User", "Perplexity-User",
@@ -32,10 +31,49 @@ def fetch(url):
         return e.code, ""
 
 
-def blocked_bots(robots_txt, url):
-    rp = urllib.robotparser.RobotFileParser()
-    rp.parse(robots_txt.splitlines())
-    return [b for b in AI_BOTS if not rp.can_fetch(b, url)]
+def parse_robots(robots_txt):
+    """RFC 9309 groups: [(user-agents, [(allow, pattern), ...])]. Consecutive User-agent lines share a group."""
+    groups, agents, rules = [], [], None
+    for raw in robots_txt.splitlines():
+        line = raw.split("#", 1)[0].strip()
+        if ":" not in line: continue
+        key, val = (s.strip() for s in line.split(":", 1))
+        key = key.lower()
+        if key == "user-agent":
+            if rules is not None:  # a rule ended the previous group
+                groups.append((agents, rules)); agents, rules = [], None
+            agents.append(val.lower())
+        elif key in ("allow", "disallow") and agents:
+            rules = rules or []
+            if val: rules.append((key == "allow", val))  # empty Disallow = no rule
+    if agents: groups.append((agents, rules or []))
+    return groups
+
+
+def _match(pattern, path):
+    rx = "".join(".*" if c == "*" else re.escape(c) for c in pattern.rstrip("$"))
+    return re.match(rx + ("$" if pattern.endswith("$") else ""), path) is not None
+
+
+def is_allowed(groups, bot, url):
+    """Google/RFC 9309: merge every group naming the bot (else '*'); longest matching rule wins, Allow wins ties."""
+    p = urlsplit(url); path = (p.path or "/") + ("?" + p.query if p.query else "")
+    if path == "/robots.txt": return True
+    token = bot.lower()
+    rules = [r for ua, rs in groups if token in ua for r in rs]
+    if not any(token in ua for ua, _ in groups):
+        rules = [r for ua, rs in groups if "*" in ua for r in rs]
+    best = None
+    for allow, pat in rules:
+        if _match(pat, path):
+            key = (len(pat), allow)
+            if best is None or key > best: best = key
+    return best is None or best[1]
+
+
+def blocked_bots(robots_txt, url, bots=None):
+    groups = parse_robots(robots_txt)
+    return [b for b in (bots or AI_BOTS) if not is_allowed(groups, b, url)]
 
 
 def visible_words(html):
@@ -80,6 +118,13 @@ def selftest():
     spa = '<html><body><div id="root"></div><script>' + "word " * 500 + "</script></body></html>"
     assert visible_words(spa) == 0
     assert visible_words("<p>" + "hello world " * 100 + "</p>") == 200
+    # RFC 9309: longest match wins, Allow wins ties, named groups merge and replace '*'
+    r = "User-agent: *\nDisallow: /\nAllow: /products/\n\nUser-agent: GPTBot\nDisallow: /a\n\nUser-agent: GPTBot\nDisallow: /b\n"
+    g = parse_robots(r)
+    assert is_allowed(g, "OAI-SearchBot", "https://x.com/products/1") and not is_allowed(g, "OAI-SearchBot", "https://x.com/")
+    assert not is_allowed(g, "GPTBot", "https://x.com/b/1") and not is_allowed(g, "GPTBot", "https://x.com/a") and is_allowed(g, "GPTBot", "https://x.com/")
+    g = parse_robots("User-agent: *\nDisallow: /*.pdf$\nAllow: /p\nDisallow: /p\n")
+    assert not is_allowed(g, "Googlebot", "https://x.com/f.pdf") and is_allowed(g, "Googlebot", "https://x.com/f.pdf?x") and is_allowed(g, "Googlebot", "https://x.com/p")
     print("selftest ok")
 
 
