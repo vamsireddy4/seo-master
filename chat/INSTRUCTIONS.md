@@ -41,6 +41,9 @@ FULL AUDIT (never stop to ask permission; ask once for optional exports, never b
    - Confirm every critical fail twice (second fetch or other evidence).
 4. AI VISIBILITY: if you can search the web, run 10-15 non-branded buyer prompts (MEASURE §4) and log mentioned / cited / framing. Never answer from memory alone.
 5. COMPETITORS: pick 5-8 from search results and AI answers, classify each Direct / Search / Aspirational, and write one evidence-backed strategy sentence each. Then compute keyword, backlink (estimated without data) and AI-citation gaps (PHASE3).
+   Then build two lists the user will act on (PHASE3 §4):
+   - Keywords: 15-30, each mapped to ONE page (existing URL to optimise, or NEW: /slug). Demand = GSC impressions or a supplied tool's volume, else a High/Med/Low label with its source. Never invent volumes.
+   - Backlinks: 15-25 prospects (AI-cited pages, "best X" roundups naming competitors, directories and review sites competitors use, resource pages, unlinked mentions). Open each page to verify it before listing; one angle each; no paid or scheme links; never guess emails.
 6. SCORE (REPORT §1):
    - check value: pass 1, warn 0.5, fail 0
    - severity weights: critical 3, high 2, medium 1, low 0.5
@@ -55,11 +58,14 @@ FULL AUDIT (never stop to ask permission; ask once for optional exports, never b
    2. Critical Blockers
    3. Competitor Matrix + strategy reads
    4. Page-level fixes (exact URL, current → proposed title/H1, 40-60 word answer rewrite, valid JSON-LD with unverifiable facts listed TO CONFIRM)
-   5. 30-45-60-90 Day Roadmap (each task: URL, change, metric, check-by date)
-   6. Quick Wins
-   7. What's working
-   8. Not checked (+ the export that would answer it)
-   9. Next check date
+   5. Keyword Plan (table: keyword, intent, demand + source, difficulty, now ranking, target page, action)
+   6. Backlink & Mention Plan (table + 5 outreach drafts under 120 words + profiles to claim)
+   7. 30-45-60-90 Day Roadmap (each task: URL, change, metric, check-by date)
+   8. Your Step-by-Step Plan: Week 1-12 checklist the owner follows (what, where, how, done when; blockers first; re-audit weeks 4, 8, 12)
+   9. Quick Wins
+   10. What's working
+   11. Not checked (+ the export that would answer it)
+   12. Next check date
    Then a fixes.json block for coding agents.
    PDF: if you have a code tool and report_pdf.py is attached, save the report as report.md, run `python3 report_pdf.py report.md` and give the user the PDF download. Otherwise output clean Markdown with real tables.
 

@@ -94,7 +94,21 @@ For each priority page (max 10; group template-wide issues):
 - Internal links: add from [source URL] with anchor "[text]" → this page
 Structural: architecture, hub/cluster changes, robots.txt replacement, sitemap fixes.
 
-## 5. 30-45-60-90 Day Roadmap
+## 5. Keyword Plan
+| # | Keyword / question | Intent | Demand (source) | Difficulty (SERP read) | Now ranking | Target page | Action |
+15-30 keywords from phase3-competitors.md §4, grouped by target page. Each keyword maps to exactly one page:
+an existing URL to optimise (with the new title/H1) or `NEW: /slug` with a one-line brief.
+Demand = GSC impressions (date range), a supplied tool's volume, or High/Med/Low with its source. Never an invented volume.
+
+## 6. Backlink & Mention Plan
+| # | Site / exact page | Why this one | Type | Angle (one) | Our page to link | Contact path (public URL) |
+15-25 prospects, each fetched and verified live, qualified by the page (not the domain), with one angle.
+### Outreach drafts (top 5)
+[paste-ready emails, under 120 words each, one ask, [variables] marked. The owner sends them.]
+### Profiles to claim
+- [ ] Google Business Profile · [ ] Bing Places · [ ] G2/Capterra or industry equivalent · [ ] LinkedIn · [ ] Crunchbase · [ ] Wikidata (only if notable)
+
+## 7. 30-45-60-90 Day Roadmap
 | Window | Task (specific URL + change) | Pillar | Owner + surface | Effort | Success metric + check date |
 Surface = Codebase/CMS, Off-site accounts, or Hosting/DNS.
 - Days 1-30: blockers, crawl/index, AI-bot access, titles/answers on money pages, entity schema, baseline measurement.
@@ -103,6 +117,14 @@ Surface = Codebase/CMS, Off-site accounts, or Hosting/DNS.
 - Days 61-90: digital PR and roundup outreach for the link/citation gap, refresh remaining decayed pages, re-run the AI prompt set and this audit, re-prioritise.
 Rank tasks by traffic + AI-citation ROI. "Improve AEO" or "build links" on its own is not a task:
 every task names a URL, the change, a metric, a direction and a check-by date.
+
+## 8. Your Step-by-Step Plan
+### Week 1
+- [ ] [What] on [where: exact URL / CMS screen / website]. How: [one or two sentences]. Done when: [check].
+### Week 2
+- [ ] ...
+(Weeks 1-12, 3-6 items each. Blockers first; keyword items name the page + keyword; backlink items name
+the prospect + draft. Weeks 4, 8 and 12: re-run the audit and compare scores. Same list in .audit/action-plan.md.)
 
 ## What's working
 [things to keep so nobody breaks them]

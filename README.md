@@ -58,8 +58,10 @@ PASS GEO-01 | Summary: 1/1 passed.
 2. **Blockers first.** Indexation traps, WAF walls, JS-only content. Each confirmed twice.
 3. **Competitor intel.** 5-8 rivals, one-line strategy read each, gaps ranked by effort × impact.
 4. **Fixes your dev can ship.** `fixes.json` names the file, the change, and the live check. `verify_fixes.py` proves it worked.
-5. **30-45-60-90 roadmap.** Every task: URL + change + metric + check-by date.
-6. **PDF report.** Styled, with a download link.
+5. **Keyword plan.** 15-30 keywords, each mapped to one page: optimise an existing URL or create a new one. Demand comes from your Search Console data or a labelled estimate, never a made-up volume.
+6. **Backlink & mention plan.** 15-25 real sites to get listed or mentioned on (roundups that name your competitors, review sites, directories, pages AI answers cite), each checked live, with an angle and 5 ready-to-send email drafts.
+7. **30-45-60-90 roadmap + a week-by-week checklist.** Every task has a URL, a change, a metric and a check-by date. The Week 1-12 checklist tells the owner exactly what to do, where, and how to know it's done.
+8. **PDF report.** Styled, with a download link.
 
 **Never fakes numbers.** Every figure is Verified, Estimated or Not measured. Unmeasured work is excluded from the score — never counted as zero.
 

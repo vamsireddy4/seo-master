@@ -86,12 +86,12 @@ Pillars: `SEO` | `AEO` | `GEO`. Status: `pass` | `warn` | `fail` | `not_measured
 
 ### Phase 3: Competitors & Gap Math (5-8)
 
-Load `references/phase3-competitors.md`: pick 5-8 by SERP + AI-mention overlap, classify Direct / Search / Aspirational, save snapshots to `.audit/comp_<slug>.json`, write the §3A one-sentence strategy read per competitor from observed evidence, then compute keyword / backlink / AI-citation gaps and rank by effort × impact.
+Load `references/phase3-competitors.md`: pick 5-8 by SERP + AI-mention overlap, classify Direct / Search / Aspirational, save snapshots to `.audit/comp_<slug>.json`, write the §3A one-sentence strategy read per competitor from observed evidence, then compute keyword / backlink / AI-citation gaps, **build the keyword list (15-30, each mapped to one page) and the verified backlink & mention prospect list (15-25)** (§4), and rank by effort × impact.
 
 ### Phase 4: Score & Dual Deliver
 
 1. With shell: `python3 skills/seo-master/scripts/score.py .audit/checks.csv --out .audit/scores.json` — prints SEO / AEO / GEO + composite, coverage %, and scoped 4.0 caps. On chat apps, apply the same formula by hand from `report.md` §1 and show the scorecard table inline.
-2. Load `references/phase4-deliver.md`: human report (fixed order, 30-45-60-90) → with shell `report_pdf.py` → PDF + download link, else paste the full Markdown report and the `fixes.json` block inline; plus agent handoff `.audit/fixes.json` + `.audit/action-plan.md`.
+2. Load `references/phase4-deliver.md`: human report (fixed order: scorecard → blockers → competitors → page fixes → **Keyword Plan → Backlink & Mention Plan** → 30-45-60-90 roadmap → **Your Step-by-Step Plan** (weekly checklist the owner follows) → quick wins → not checked → next check) → with shell `report_pdf.py` → PDF + download link, else paste the full Markdown report and the `fixes.json` block inline; plus agent handoff `.audit/fixes.json` + `.audit/action-plan.md`.
 
 ## Files
 
@@ -1809,7 +1809,33 @@ Compute three concrete gaps without inventing numbers:
 2. **Backlink / Authority Gap:** Referring domain or off-site consensus gap (mark `estimated` if no backlink API). Score B10 ("links are the bottleneck": page-level referring-domain gap vs the 3-5 outranking pages) before recommending link work. Uneven coverage across competitors = inconclusive; name no winner (competitors-authority.md §1, §4).
 3. **AI-Citation Gap:** Prompts from the 15-prompt battery where competitors are cited and target site is absent.
 
-## 4. Benchmark Matrix & Effort x Impact Rank
+## 4. Keyword & Backlink Research (mandatory in every audit)
+
+Every audit ends with a plan the user can follow, so both lists are built here, from evidence, never from memory.
+
+**Keyword list (15-30 keywords; method in keywords.md §1-4):**
+1. Seeds: every service/product the site sells (each is a core keyword), the homepage topic, GSC queries if supplied, competitor page titles and URLs, People Also Ask, autocomplete, and the buyer prompts from Phase 2 Step 11.
+2. Keep each keyword only if it passes the keywords.md §2 tests: business potential ≥1, intent the site can match, winnable SERP.
+3. **Demand:** GSC impressions (with the date range) or a keyword tool's volume if the user supplied one. Otherwise write a demand label (High / Med / Low) with its source (autocomplete, PAA, forum threads, competitor dedicated pages). **Never invent a search volume.**
+4. **Difficulty:** read the live SERP (who ranks: sites near your size, forums, or only giants) and label it `estimated`. Use KD only if a tool export is supplied.
+5. Map each keyword to exactly **one** page: an existing URL to optimise, or a new page to create (`NEW: /slug`). Mix them: money keywords first, then comparison/alternatives/pricing (AI fan-out), then question keywords for answer blocks (AEO).
+6. Save the list as `.audit/keywords.csv` with these columns: keyword,intent,demand,demand_source,difficulty,now_ranking,target_page,action,priority.
+
+**Backlink & mention list (15-25 prospects; method in competitors-authority.md §5):**
+1. Sources, in this order:
+   - pages AI answers cited in Phase 2 Step 11
+   - "best X" roundups and comparison lists that name competitors but not the site (search `<topic> best -<brand>`)
+   - review platforms and directories competitors are listed on (G2, Capterra, Clutch, Product Hunt, industry and local directories)
+   - resource pages (`<topic> inurl:resources`)
+   - unlinked brand mentions (`"<brand>" -site:<domain>`)
+   - competitors' referring domains if a backlink export is supplied
+   - one digital-PR angle from the site's own data
+2. **Fetch every prospect page before listing it.** It must be live and indexable, relevant, and must name competitors or the topic. Qualify the page, not the domain (Desk / Shelves / Basement).
+3. One angle per prospect (missing alternative, better data, broken link, resource fit, review profile, unlinked mention) or drop it.
+4. Never list paid links, PBNs, link exchanges, parasite posts or "guest post for a fee" sites. Never guess emails: record the public contact URL or "not found".
+5. Save the list as `.audit/backlinks.csv` with these columns: site,page_url,why,type,angle,target_page,contact_path,priority,status.
+
+## 5. Benchmark Matrix & Effort x Impact Rank
 * Build a comparison table: Target vs. Competitors across `SEO`, `AEO`, `GEO`, `AI Citations`, and `Off-Site Consensus`. Every cell has an observed value + source, or `not_measured`.
 * Sort all `fail` and `warn` rows from `checks.csv` by:
   1. `critical` blockers first
@@ -1827,14 +1853,22 @@ Render sections in this exact sequence:
 2. **Critical Blockers:** Every `critical` + `fail` check with double-verified evidence.
 3. **Competitor Matrix & §3A Strategy Read:** Benchmark table + 1-sentence reads + gap summary.
 4. **Page-Level Fixes:** Specific URLs, current issue, and exact recommended change.
-5. **30-45-60-90 Day Roadmap:**
+5. **Keyword Plan:** the 15-30 keywords from Phase 3 §4 as a table: `| # | Keyword / question | Intent | Demand (source) | Difficulty (SERP read) | Now ranking | Target page | Action |`. Action = optimise existing page (with the new title/H1) or create `NEW: /slug` (with a one-line brief). Group by target page. No invented volumes: demand is GSC impressions, tool volume, or a labelled estimate.
+6. **Backlink & Mention Plan:** the 15-25 verified prospects from Phase 3 §4 as a table: `| # | Site / exact page | Why this one | Type | Angle (one) | Our page to link | Contact path (public URL) |`. Then paste-ready outreach drafts for the top 5 (under 120 words each, one ask, `[variables]` marked). Drafts are for the user to send; never send them. Add a "profiles to claim" checklist (Google Business Profile, Bing Places, G2/Capterra or the industry equivalent, LinkedIn, Crunchbase, Wikidata if notable).
+7. **30-45-60-90 Day Roadmap:**
    * **Days 1–30:** Critical blockers, WAF/bot fixes, internal link quick wins.
    * **Days 31–45:** AEO answer blocks, comparison tables, schema deployment.
    * **Days 46–60:** High-intent gap pages, E-E-A-T upgrades, information-gain assets.
    * **Days 61–90:** Off-site consensus (directories, G2, Reddit/YouTube), re-run AI visibility battery.
-6. **Quick Wins:** Top 5 `High Impact / Small Effort` items.
-7. **Not Checked / Data Limits:** Explicit list of `not_measured` items and why.
-8. **Next Check:** Recommended re-audit date and specific KPIs to compare against baseline.
+   Every keyword task and backlink prospect above is scheduled into a window here.
+8. **Your Step-by-Step Plan:** the roadmap rewritten as a checklist the owner can follow without an SEO background. Week 1 to Week 12, 3-6 items per week:
+   - Each item says what to do, where (exact URL, CMS screen or website), how (one or two sentences), and how you know it's done.
+   - Week 1 always starts with the critical blockers. Every 4th week: "re-run the audit and compare scores".
+   - Keyword items say which page gets which keyword; backlink items say which prospect, using which draft.
+   - Save the same checklist as `.audit/action-plan.md` so a coding agent or the owner can tick items off.
+9. **Quick Wins:** Top 5 `High Impact / Small Effort` items.
+10. **Not Checked / Data Limits:** Explicit list of `not_measured` items and why. Name the export that would sharpen the plan (GSC for real keyword demand, a backlink export for competitor links).
+11. **Next Check:** Recommended re-audit date and specific KPIs to compare against baseline (score per pillar, keywords ranking top 10, prospects won, AI prompts citing the site).
 
 ## Deliverable B: Agent Handoff (`.audit/fixes.json` + `.audit/action-plan.md`)
 Export machine-ready patches so a coding agent can apply fixes directly. Schema `seo-master/fixes/v2`:
@@ -1973,7 +2007,21 @@ For each priority page (max 10; group template-wide issues):
 - Internal links: add from [source URL] with anchor "[text]" → this page
 Structural: architecture, hub/cluster changes, robots.txt replacement, sitemap fixes.
 
-## 5. 30-45-60-90 Day Roadmap
+## 5. Keyword Plan
+| # | Keyword / question | Intent | Demand (source) | Difficulty (SERP read) | Now ranking | Target page | Action |
+15-30 keywords from phase3-competitors.md §4, grouped by target page. Each keyword maps to exactly one page:
+an existing URL to optimise (with the new title/H1) or `NEW: /slug` with a one-line brief.
+Demand = GSC impressions (date range), a supplied tool's volume, or High/Med/Low with its source. Never an invented volume.
+
+## 6. Backlink & Mention Plan
+| # | Site / exact page | Why this one | Type | Angle (one) | Our page to link | Contact path (public URL) |
+15-25 prospects, each fetched and verified live, qualified by the page (not the domain), with one angle.
+### Outreach drafts (top 5)
+[paste-ready emails, under 120 words each, one ask, [variables] marked. The owner sends them.]
+### Profiles to claim
+- [ ] Google Business Profile · [ ] Bing Places · [ ] G2/Capterra or industry equivalent · [ ] LinkedIn · [ ] Crunchbase · [ ] Wikidata (only if notable)
+
+## 7. 30-45-60-90 Day Roadmap
 | Window | Task (specific URL + change) | Pillar | Owner + surface | Effort | Success metric + check date |
 Surface = Codebase/CMS, Off-site accounts, or Hosting/DNS.
 - Days 1-30: blockers, crawl/index, AI-bot access, titles/answers on money pages, entity schema, baseline measurement.
@@ -1982,6 +2030,14 @@ Surface = Codebase/CMS, Off-site accounts, or Hosting/DNS.
 - Days 61-90: digital PR and roundup outreach for the link/citation gap, refresh remaining decayed pages, re-run the AI prompt set and this audit, re-prioritise.
 Rank tasks by traffic + AI-citation ROI. "Improve AEO" or "build links" on its own is not a task:
 every task names a URL, the change, a metric, a direction and a check-by date.
+
+## 8. Your Step-by-Step Plan
+### Week 1
+- [ ] [What] on [where: exact URL / CMS screen / website]. How: [one or two sentences]. Done when: [check].
+### Week 2
+- [ ] ...
+(Weeks 1-12, 3-6 items each. Blockers first; keyword items name the page + keyword; backlink items name
+the prospect + draft. Weeks 4, 8 and 12: re-run the audit and compare scores. Same list in .audit/action-plan.md.)
 
 ## What's working
 [things to keep so nobody breaks them]

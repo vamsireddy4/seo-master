@@ -79,12 +79,12 @@ Pillars: `SEO` | `AEO` | `GEO`. Status: `pass` | `warn` | `fail` | `not_measured
 
 ### Phase 3: Competitors & Gap Math (5-8)
 
-Load `references/phase3-competitors.md`: pick 5-8 by SERP + AI-mention overlap, classify Direct / Search / Aspirational, save snapshots to `.audit/comp_<slug>.json`, write the §3A one-sentence strategy read per competitor from observed evidence, then compute keyword / backlink / AI-citation gaps and rank by effort × impact.
+Load `references/phase3-competitors.md`: pick 5-8 by SERP + AI-mention overlap, classify Direct / Search / Aspirational, save snapshots to `.audit/comp_<slug>.json`, write the §3A one-sentence strategy read per competitor from observed evidence, then compute keyword / backlink / AI-citation gaps, **build the keyword list (15-30, each mapped to one page) and the verified backlink & mention prospect list (15-25)** (§4), and rank by effort × impact.
 
 ### Phase 4: Score & Dual Deliver
 
 1. With shell: `python3 skills/seo-master/scripts/score.py .audit/checks.csv --out .audit/scores.json` — prints SEO / AEO / GEO + composite, coverage %, and scoped 4.0 caps. On chat apps, apply the same formula by hand from `report.md` §1 and show the scorecard table inline.
-2. Load `references/phase4-deliver.md`: human report (fixed order, 30-45-60-90) → with shell `report_pdf.py` → PDF + download link, else paste the full Markdown report and the `fixes.json` block inline; plus agent handoff `.audit/fixes.json` + `.audit/action-plan.md`.
+2. Load `references/phase4-deliver.md`: human report (fixed order: scorecard → blockers → competitors → page fixes → **Keyword Plan → Backlink & Mention Plan** → 30-45-60-90 roadmap → **Your Step-by-Step Plan** (weekly checklist the owner follows) → quick wins → not checked → next check) → with shell `report_pdf.py` → PDF + download link, else paste the full Markdown report and the `fixes.json` block inline; plus agent handoff `.audit/fixes.json` + `.audit/action-plan.md`.
 
 ## Files
 
