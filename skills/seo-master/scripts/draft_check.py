@@ -6,7 +6,9 @@ Usage: draft_check.py draft.md [--keyword "how to write a case study"] [--title 
 
 Checks: BLUF (first paragraph short and direct), paragraphs <= 3 sentences, a subheading at least every
 300 words, share of question headings, reading grade (target 6-8, max 8), internal link count (3-5),
-keyword near the front of the title, title/meta length. Exit 1 if anything is flagged.
+keyword near the front of the title, title/meta length, leftover placeholders (hard fail: «…», [INSERT…],
+[ADD:…], [TODO…], INTERNAL_LINK, [IMAGE PROMPT], lorem ipsum, TODO), AI filler phrases and invisible Unicode
+(zero-width, bidi, tag characters) as notes. Exit 1 only on hard issues (lines without "note:").
 """
 import re, sys
 from urllib.parse import urlsplit
@@ -45,12 +47,24 @@ def blocks(md):
     return out
 
 
+PLACEHOLDER = re.compile(r"«[^»]*»|\[(?:INSERT|TODO)[^\]]*\]|\[ADD:[^\]]*\]|INTERNAL_LINK|\[IMAGE PROMPT\]|(?i:lorem ipsum)|\bTODO\b")
+FILLER = re.compile(r"\b(delve into|testament to|it[’']s important to note|navigating the complexities|let[’']s explore|embark on"
+                    r"|revolutioni[sz]e\w*|streamlin\w*|harness the power|dive deep|unlock the potential)\b", re.I)
+INVISIBLE = re.compile("[\u200b-\u200d\u2060\ufeff\u202a-\u202e\u2066-\u2069\U000e0000-\U000e007f]")
+
+
 def plain(text):
     return re.sub(r"\[([^\]]*)\]\([^)]*\)|[*_`]", lambda m: m.group(1) or "", text)
 
 
 def check(md, keyword="", title="", meta="", site=""):
     issues, bl = [], blocks(md)
+    ph = PLACEHOLDER.findall(md)
+    if ph: issues.append(f"leftover placeholders ({len(ph)}): {', '.join(sorted(set(ph)))[:120]}; fill or delete before publishing")
+    fill = [f.lower() for f in FILLER.findall(md)]
+    if fill: issues.append(f"note: AI filler phrases: {', '.join(sorted(set(fill)))}; say the plain thing instead")
+    inv = INVISIBLE.findall(md)
+    if inv: issues.append(f"note: {len(inv)} invisible Unicode char(s) ({', '.join(sorted({f'U+{ord(c):04X}' for c in inv}))}); strip them (watermark/bidi/tag chars)")
     paras = [plain(b[1]) for b in bl if b[0] == "p"]
     if paras and len(sentences(paras[0])) > 3:
         issues.append("BLUF: the first paragraph is long; give the direct answer in the first 1-2 sentences")
@@ -98,6 +112,13 @@ def selftest():
     assert any("near the front" in i for i in check(good, keyword="rank on google", title="A very long preamble about many things then rank on google")[0])
     assert grade("The cat sat. The dog ran.") < 3 < grade("Comprehensive organizational methodologies necessitate considerable interdepartmental coordination.")
     assert blocks("```\n# not a heading\n```\n## Real\n") == [("h", 2, "Real")]
+    hard = lambda md: [i for i in check(md)[0] if not i.startswith("note:")]
+    for ph in ("«stat»", "[INSERT stat]", "[ADD: source]", "[TODO check]", "INTERNAL_LINK", "[IMAGE PROMPT]", "Lorem ipsum dolor", "TODO: fix"):
+        assert any("placeholders" in i for i in hard(f"## A\n\nText {ph} here.\n")), ph
+    assert hard("## A\n\nA todo list app.\n") == []  # lowercase 'todo' is a word, not a placeholder
+    notes = check("## A\n\nLet's explore how to streamline it. A testament to grit.\u200b\u202e\U000e0041\n")[0]
+    assert any("filler" in i and "streamline" in i and "let's explore" in i for i in notes)
+    assert any("3 invisible" in i and "U+202E" in i for i in notes)
     print("selftest ok")
 
 

@@ -6,13 +6,14 @@ CSV columns (header row required):
   intent_match (yes/no), difficulty_yes (0-4 yeses vs top pages),
   ai_satisfies (yes/no: can an AI Overview answer it with no click?)
 
-Usage: keyword_score.py keywords.csv     |   keyword_score.py --selftest
+Usage: keyword_score.py keywords.csv [--ai-discount 0.65]   |   keyword_score.py --selftest
+--ai-discount: share of traffic kept when an AI Overview answers the query (default 0.65).
 """
 import csv, sys
 
 def yes(v): return str(v).strip().lower() in ("yes", "y", "true", "1")
 
-def score(row):
+def score(row, ai_discount=0.65):
     """Return (score, reason). score None = drop."""
     if not yes(row["intent_match"]):
         return None, "can't match SERP intent"
@@ -23,15 +24,17 @@ def score(row):
     if yes(row["ai_satisfies"]):
         if bp < 2:
             return None, "AI answers it, low business value"
-        tp *= 0.65  # ~35% click loss when an AI Overview shows
+        # default keeps 65%; Pew 2025 (8% vs 15% clicks with an AI summary) and Ahrefs Dec 2025 (-58% position-1 CTR)
+        # suggest a 45-58% loss, so try --ai-discount 0.45 for informational niches
+        tp *= ai_discount
     # ponytail: naive weighting (traffic x business x odds); tune weights per niche
     return round(tp * bp * (1 + dy) / 4), "brand-mention target" if yes(row["ai_satisfies"]) else "ok"
 
-def main(path):
+def main(path, ai_discount=0.65):
     keep, drop = [], []
     with open(path, newline="") as f:
         for row in csv.DictReader(f):
-            s, why = score(row)
+            s, why = score(row, ai_discount)
             (drop if s is None else keep).append((s, row["keyword"], why))
     keep.sort(reverse=True)
     print("RANK  SCORE     KEYWORD  (note)")
@@ -48,9 +51,13 @@ def selftest():
     assert score(r(business_potential="0"))[0] is None
     assert score(r(ai_satisfies="yes", business_potential="1"))[0] is None
     assert score(r(ai_satisfies="yes"))[0] == 1950
+    assert score(r(ai_satisfies="yes"), 0.5)[0] == 1500
     print("selftest ok")
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
+    a = sys.argv[1:]
+    disc = float(a.pop(a.index("--ai-discount") + 1)) if "--ai-discount" in a[:-1] else 0.65
+    a = [x for x in a if x != "--ai-discount"]
+    if len(a) != 1 or not 0 <= disc <= 1:
         sys.exit(__doc__)
-    selftest() if sys.argv[1] == "--selftest" else main(sys.argv[1])
+    selftest() if a[0] == "--selftest" else main(a[0], disc)
