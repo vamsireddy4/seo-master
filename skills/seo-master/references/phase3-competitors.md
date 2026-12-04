@@ -7,6 +7,8 @@ Classify each as:
 * **Search:** Different business model competing for the same keywords (e.g., G2, Zapier blog, Reddit).
 * **Aspirational:** Category leader setting the authority benchmark (max 1-2).
 
+Never infer the target market from language or domain suffix alone; with a keyword/backlink export, also run an organic-competitors query (competitors-authority.md §2).
+
 Save crawled competitor snapshots to `.audit/comp_<slug>.json`. If fewer than 5 real overlaps exist, report what exists and say so — never pad.
 
 ## 2. §3A Strategy Read (Mandatory)
@@ -20,7 +22,7 @@ Each claim needs an example URL. Anything inferred is labelled Estimated. Detail
 ## 3. Gap Math (Run via Python)
 Compute three concrete gaps without inventing numbers:
 1. **Keyword / Topic Gap:** Topics/page types competitors rank for that target site lacks.
-2. **Backlink / Authority Gap:** Referring domain or off-site consensus gap (mark `estimated` if no backlink API).
+2. **Backlink / Authority Gap:** Referring domain or off-site consensus gap (mark `estimated` if no backlink API). Score B10 ("links are the bottleneck": page-level referring-domain gap vs the 3-5 outranking pages) before recommending link work. Uneven coverage across competitors = inconclusive; name no winner (competitors-authority.md §1, §4).
 3. **AI-Citation Gap:** Prompts from the 15-prompt battery where competitors are cited and target site is absent.
 
 ## 4. Benchmark Matrix & Effort x Impact Rank

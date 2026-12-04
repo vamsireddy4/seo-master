@@ -44,6 +44,8 @@ Export machine-ready patches so a coding agent can apply fixes directly. Schema 
 }
 ```
 
+Titles and descriptions go in as `current` → `proposed` with a one-line rationale. Every fact you could not verify (prices, ratings, credentials, GTINs) is listed as `TO CONFIRM` and left out of live markup; the hand-off is not "ready" while any `TO CONFIRM` item remains.
+
 Rules: `file_path: null` or `"external:*"` means do not edit code — surface it in `action-plan.md` as a manual task. `probe_bots: true` in `live_verify` (or any `/robots.txt` URL) probes all 5 AI crawler user-agents. `live_verify` substring matches ignore whitespace. Close the loop with:
 
 ```bash

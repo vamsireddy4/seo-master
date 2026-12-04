@@ -87,16 +87,16 @@ Keywords and topical maps · page briefs and fact-checks · Search Console decay
 
 ## Scripts
 
-17 scripts, zero dependencies, each with `--selftest`. The big four: `crawl.py` (crawl) · `score.py` (score) · `verify_fixes.py` (prove fixes live) · `report_pdf.py` (PDF). Plus audits (`site_audit`, `check_indexable`, `ai_crawl_check`, `onpage_check`), content (`citability_check`, `quotable_check`, `draft_check`, `entity_schema`), research (`keyword_score`, `pick_keywords`, `gsc_tools`, `aeo_gaps`, `sov_experiment`).
+23 scripts, zero dependencies, each with `--selftest`. The big four: `crawl.py` (crawl) · `score.py` (score) · `verify_fixes.py` (prove fixes live) · `report_pdf.py` (PDF). Plus audits (`site_audit`, `check_indexable`, `ai_crawl_check`, `onpage_check`), content (`citability_check`, `quotable_check`, `draft_check`, `entity_schema`), research (`keyword_score`, `pick_keywords`, `gsc_tools`, `aeo_gaps`, `sov_experiment`), monitoring (`crux_check`, `drift_check`, `log_bots`, `link_check`), and content safety (`rewrite_fidelity`, `review_proof_sorter`).
 
 ```bash
 cd skills/seo-master/scripts
 for f in *.py; do python3 $f --selftest; done
 ```
 
-Layout: `SKILL.md` (router) · `references/` (12-step checklist, competitors, delivery + 10 knowledge files) · `scripts/` (17 tools).
+Layout: `SKILL.md` (router) · `references/` (12-step checklist, competitors, delivery + 10 knowledge files) · `scripts/` (23 tools) · `docs/coverage/` (proof ledgers).
 
-Built from ~90 SEO/AEO/GEO skills and 11 open-source projects. Where they disagree, Google Search Central, vendor crawler docs, RFC 9309 and web.dev win.
+Built from 91 SEO/AEO/GEO skills and 11 open-source projects, read rule by rule. [COVERAGE.md](docs/coverage/COVERAGE.md) shows every source rule as IN (with its file and check ID), ADDED, or REJECTED with the reason. Where sources disagree, Google Search Central, vendor crawler docs, RFC 9309 and web.dev win.
 
 ## License
 
