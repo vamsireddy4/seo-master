@@ -18,19 +18,31 @@ Backlink numbers need a data source: Ahrefs, Semrush, Moz, Majestic, DataForSEO,
 
 Without an export, B6-B9 can still be checked with web searches; score B1-B5 as `na`.
 
-## 2. Picking competitors (3-5)
+## 2. Picking competitors (5-8)
 
 1. Use the competitors the user names first.
-2. Otherwise find them from evidence. For 5-10 of the site's money queries, list the domains ranking in the top 10 (web search) and the brands AI answers name, and count appearances.
+2. Otherwise find them from evidence. For 5-10 of the site's money queries, list the domains ranking in the top 10 (web search) and the brands AI answers name, and count appearances. Keep the top 5-8 by appearance count.
 3. Classify each one:
    - **Direct:** same service, same customer, same business model, overlapping market.
    - **Search competitor:** ranks for your queries but sells something else (publishers, directories, marketplaces). Benchmark it on content and SERP features, not business.
-   - **Aspirational:** a category leader far above your size. Use it for patterns, not gap math.
-4. Never pad the list with mismatches. "Global" or "remote" does not prove market overlap. State why each competitor was chosen.
+   - **Aspirational:** a category leader far above your size. Use it for patterns, not gap math. Keep at most 1-2 aspirational in the 5-8.
+4. Never pad the list with mismatches. "Global" or "remote" does not prove market overlap. State why each competitor was chosen. If fewer than 5 real overlaps exist, report what exists and say so.
 
 ## 3. Gap analysis
 
 Tie every gap to a **named target search**.
+
+### 3A. Strategy read (what each competitor is actually doing)
+
+Do this before gap math, one short profile per competitor, only from pages you fetched. Each bullet needs an example URL. Anything inferred is labelled Estimated.
+- **Page-type bet:** sitemap/nav page-type mix (money pages vs blog vs tools vs comparisons vs docs). Which type carries the rankings.
+- **Intent bet:** money-query SERP vs informational coverage; which page type they point at each.
+- **Internal-link bet:** hub pages that link out to the cluster, breadcrumb/category depth, same-anchor repetition.
+- **Freshness bet:** `lastmod` spread, new vs updated ratio, decaying pages kept vs pruned.
+- **AEO/GEO bet:** answer-first rate, question H2s, tables, stats with sources, quote-ready blocks.
+- **Schema/entity bet:** schema types in raw HTML, Organization `sameAs` consistency, author pages.
+- **Off-site bet:** only from exports or observed mentions. Never guess velocity or DR.
+End each profile with one line: their strategy in one sentence, e.g. "Programmatic comparison pages + hub links, weak on sourcing."
 
 ### Keyword and topic gap
 - **With an export** (Ahrefs/Semrush "Content gap", DataForSEO `domain_intersection`): queries where 2+ competitors rank in the top 10 and the site is absent.
@@ -74,7 +86,7 @@ Use these as matrix rows, never as score weights. They are correlations, not cau
 
 Fill every cell with an observed value and its source, or `not measured`. Mark the target's lagging cells.
 
-| Dimension | Target | Comp A | Comp B | Comp C | Gap / lag |
+| Dimension | Target | Comp A | Comp B | Comp C… (one column each, 5-8 total) | Gap / lag |
 |---|---|---|---|---|---|
 | Ranking keywords (source) | | | | | |
 | Referring domains (source) | | | | | |

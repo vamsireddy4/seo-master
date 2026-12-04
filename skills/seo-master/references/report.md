@@ -1,39 +1,33 @@
 # Phase 4: Scoring, the Deliverable Report and the PDF
 
-## 1. Scoring (0.0-10.0)
+## 1. Scoring (SEO / AEO / GEO + composite, 0.0-10.0)
 
-1. Write every check you ran to `checks.csv` with the columns `pillar,check,severity,status,evidence`:
-   - `pillar`: technical | onpage | authority | aeo | geo
-   - `severity`: taken from the check tables. Weights: critical 4, high 3, medium 2, low 1.
-   - `status`: pass | partial | fail | **na** (not measured)
-2. Run `python3 scripts/score.py checks.csv`. It prints the scorecard table.
+1. Write every check you ran to `.audit/checks.csv` with the columns:
+   `check_id,pillar,category,check_name,severity,status,confidence,data_source,scope,affected_count,evidence,fix_effort,fix_impact`
+   - `pillar`: `SEO` | `AEO` | `GEO` — routes the check into its sub-score.
+   - `severity`: `critical` | `high` | `medium` | `low`.
+   - `status`: `pass` | `warn` | `fail` | `not_measured`. Optional 14th column `source_file` (from `.audit/route_map.json`) is ignored by the scorer.
+2. Run `python3 scripts/score.py .audit/checks.csv --out .audit/scores.json`. It prints the scorecard table and writes the JSON `report_pdf.py` renders.
 
-Which check IDs belong to which pillar:
-- **Technical SEO:** T1-T24
-- **On-Page & Content:** O1-O12, C1-C8
-- **Backlinks & Authority:** B1-B9
-- **AEO Readiness:** A1-A7, S1-S4
-- **GEO Citability:** G1-G15
+| SEO (search) | Wt | AEO (extract) | Wt | GEO (cite) | Wt |
+|---|---|---|---|---|---|
+| `crawl` | 25% | `extract` | 45% | `bots` | 20% |
+| `arch` | 15% | `schema` | 25% | `entity` | 25% |
+| `onpage` | 20% | `onpage` | 20% | `offsite` | 25% |
+| `eeat` | 20% | `cwv` | 10% | `visibility` | 30% |
+| `cwv` | 10% | | | | |
+| `schema` | 10% | | | | |
 
-| Pillar | Weight | Why |
-|---|---|---|
-| Technical SEO | 25% | Crawl → index → rank: nothing else counts if this fails |
-| On-Page & Content | 25% | Intent match and information gain decide rankings and citations |
-| Backlinks & Authority | 20% | Off-site corroboration drives both rankings and AI recommendations |
-| AEO Readiness | 15% | Answer extraction for snippets, PAA, voice and AI answers |
-| GEO Citability | 15% | AI crawler access, quotable passages, entity consistency |
+Composite = 0.45 × SEO + 0.25 × AEO + 0.30 × GEO (re-normalized over measured pillars).
 
 Rules built into the scorer:
-- `na` checks are excluded and the pillar is re-weighted. "Not measured" is never scored as a fail.
-- A pillar with under 50% of its checklist weight measured is **provisional**.
-- **Any failed critical check caps the composite at 4.0.** An unindexable site is not a 7.
-- **A Quality Rater "Lowest" trigger** (`page-quality.md` §1) caps the composite the same way. Log it as a failed critical check, for example `onpage,C2 QRG Lowest trigger,critical,fail,...`. A "Low" trigger is a high-severity fail.
-- Coverage % and confidence are printed with the composite: high ≥ 80%, medium ≥ 50%, otherwise low.
+- `not_measured` rows are dropped from numerator and denominator — never scored as 0. Coverage % and verified % print with every pillar.
+- Check score: pass 1.0, warn 0.5, fail 0.0. Severity weights: critical 3, high 2, medium 1, low 0.5.
+- A `critical` + `fail` caps **its own pillar** at 4.0. Only a sitewide SEO critical fail (noindex, 5xx) also caps the composite — a GEO-only WAF block never drags down Google SEO.
+- **A Quality Rater "Lowest" trigger** (`page-quality.md` §1) is logged as a failed critical check in the matching pillar. A "Low" trigger is a high-severity fail.
 - Label the result "provisional" when fewer than 3 pages were read, and "uncalibrated" when relevance was judged without seeing the SERP.
 
 Bands: 9-10 exemplary, 7-8.9 strong, 5-6.9 average, 3-4.9 weak, 0-2.9 critical.
-
-How the report's five named pillars map to the scorer's: SEO = On-Page & Content, Technical Health = Technical SEO, Authority = Backlinks & Authority, AEO = AEO, GEO = GEO.
 
 ## 2. Prioritising findings
 
@@ -90,11 +84,12 @@ For each priority page (max 10; group template-wide issues):
 - Internal links: add from [source URL] with anchor "[text]" → this page
 Structural: architecture, hub/cluster changes, robots.txt replacement, sitemap fixes.
 
-## 5. 30-60-90 Day Roadmap
+## 5. 30-45-60-90 Day Roadmap
 | Window | Task (specific URL + change) | Pillar | Owner | Effort | Success metric + check date |
 - Days 1-30: blockers, crawl/index, AI-bot access, titles/answers on money pages, entity schema, baseline measurement.
-- Days 31-60: missing pages from the gap analysis (comparisons, alternatives, pricing, question clusters), an original data asset, internal linking, review/profile corroboration.
-- Days 61-90: digital PR and roundup outreach for the link/citation gap, refresh decayed pages, re-run the AI prompt set and this audit, re-prioritise.
+- Days 31-45: missing pages from the gap analysis (comparisons, alternatives, pricing, question clusters), internal-linking first pass.
+- Days 46-60: one original data asset, review/profile corroboration, refresh one decayed cluster.
+- Days 61-90: digital PR and roundup outreach for the link/citation gap, refresh remaining decayed pages, re-run the AI prompt set and this audit, re-prioritise.
 Rank tasks by traffic + AI-citation ROI. "Improve AEO" or "build links" on its own is not a task:
 every task names a URL, the change, a metric, a direction and a check-by date.
 
